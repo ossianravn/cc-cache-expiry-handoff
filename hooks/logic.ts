@@ -30,6 +30,19 @@ export const DEFAULT_SETTINGS: CacheSettings = {
   afterHandoff: 'stay',
 }
 
+/** The handoff skill this mod ships (`skills/handoff`), for people with no /handoff of their own. */
+export const BUNDLED_SKILL = 'cache-expiry-handoff:handoff'
+
+/**
+ * The skill a handoff runs: the chosen one, except that the default /handoff
+ * falls back to the bundled skill when the session has no /handoff.
+ * With no command list yet, the choice stands.
+ */
+export function effectiveSkill(skill: string, available: readonly string[]): string {
+  if (available.length === 0 || available.includes(skill)) return skill
+  return skill === DEFAULT_SETTINGS.skill && available.includes(BUNDLED_SKILL) ? BUNDLED_SKILL : skill
+}
+
 export const EMPTY_SNAP: CacheSnapshot = {
   lastAt: 0,
   read: 0,

@@ -38,7 +38,7 @@ Claude Code doesn't show when the cache expires. This mod shows a countdown and 
 - **Runs one action shortly before expiry**, 2 minutes before by default. You choose which:
   - **Notify:** shows a message in Claude Code and a system notification.
   - **Keep warm:** sends a hidden request that restarts the cache's timer (a *keep-warm*, explained below). Nothing is added to your conversation. It can repeat while you're away, as many times as you allow.
-  - **Hand off:** runs a skill or slash command of your choice, such as `/handoff`, that writes notes so a fresh session can continue the work. It can then run `/clear` for you.
+  - **Hand off:** runs a skill that writes notes so a fresh session can continue the work. The mod comes with one, or you can choose your own. It can then run `/clear` for you.
 - **Can ask before an expensive message.** When the cache has expired, it can ask *Send anyway* or *Don't send* before your message writes the conversation into the cache again, so you can run `/compact` or `/clear` first.
 - **Works out the cache lifetime** from your settings, your account type and Claude's replies.
 - **Has a settings pane** where a line under each group says what will happen in this session, such as *Keeps warm in 48 min*.
@@ -126,7 +126,7 @@ Open the settings pane with **Settings** on the countdown bar or with `/cache-ex
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Skill | `/handoff` | The skill or slash command to run. |
+| Skill | `/handoff`, or the bundled skill if you have no `/handoff` | The skill or slash command to run. See [The handoff skill](#the-handoff-skill). |
 | Afterwards | Keep session | **Clear session** runs `/clear` once the skill finishes. |
 | Instructions | A short request to write the handoff now | Text passed to the skill as its arguments. |
 
@@ -153,22 +153,13 @@ The pane also has buttons to keep the cache warm now, run the handoff now, and p
 | `/cache-expiry mode <notify\|warm\|handoff\|warm-handoff>` | Sets the action. `warm-handoff` is Keep warm with **After that: Hand off**. |
 | `/cache-expiry pause` / `resume` | Pauses or resumes the actions for this session. |
 
-### A handoff skill to start with
+### The handoff skill
 
-**Hand off** runs any skill or slash command you have. If you have none, this one writes a `HANDOFF.md` that a fresh session can read. Save it as `~/.claude/skills/handoff/SKILL.md`:
+The mod comes with a handoff skill, `/cache-expiry-handoff:handoff`. It writes or updates `HANDOFF.md` in the project root with the goal, the progress so far, what worked and what didn't, and the next steps, so a session with no memory of this one can continue. You don't need to set anything up: if you have no `/handoff` of your own, **Hand off** runs this one. You can also run it yourself at any time.
 
-```markdown
----
-name: handoff
-description: Write HANDOFF.md so a fresh session can continue this work.
----
+To use your own skill or slash command instead, choose it under **Skill** in the settings pane. A skill named `/handoff` is picked up automatically. To start from the bundled skill and change it, copy [`skills/handoff/SKILL.md`](skills/handoff/SKILL.md) to `~/.claude/skills/handoff/SKILL.md` and edit it there.
 
-Write HANDOFF.md in the project root for an agent with no memory of this session:
-the goal, what is done, what is left, decisions made and why, and the files that matter.
-Keep it under one page. Then reply with one line saying where it is.
-```
-
-Set **Afterwards** to **Clear session** as well. When you come back, start with *Read HANDOFF.md and continue*. That message starts a fresh, small conversation instead of writing the old one into the cache again.
+Set **Afterwards** to **Clear session** as well. When you come back, start with *Read HANDOFF.md and continue from its Next Steps*. That message starts a fresh, small conversation instead of writing the old one into the cache again.
 
 ### In the terminal
 
@@ -271,6 +262,7 @@ claude --plugin-dir .
 | `hooks/register.tsx` | The hooks, the countdown bar and the settings pane. |
 | `hooks/countdown.tsx` | The countdown's seconds, which redraw on their own. |
 | `hooks/register.test.tsx` | Tests. |
+| `skills/handoff/SKILL.md` | The bundled handoff skill. |
 | `types/index.d.ts` | The mod's settings and state types, and `CacheLive`, the status file that companion plugins read. |
 
 Issues and pull requests are welcome.

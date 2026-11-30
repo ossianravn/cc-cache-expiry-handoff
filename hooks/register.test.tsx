@@ -7,7 +7,9 @@ import {
   MIN,
   TTL_1H,
   TTL_5M,
+  BUNDLED_SKILL,
   decide,
+  effectiveSkill,
   experimentRow,
   fmtModel,
   inferTtl,
@@ -25,6 +27,16 @@ const NOW = 10_000_000
 
 const snap = (over = {}) => ({ ...EMPTY_SNAP, lastAt: NOW, read: 150_000, wrote: 2_000, fresh: 300, model: 'm', ...over })
 const run = (over = {}) => ({ ...IDLE_RUN, armed: true, activeSince: NOW, ...over })
+
+describe('handoff skill', () => {
+  test('the default /handoff falls back to the bundled skill only when the session has none', async () => {
+    expect(effectiveSkill('handoff', ['handoff', BUNDLED_SKILL])).toBe('handoff')
+    expect(effectiveSkill('handoff', [BUNDLED_SKILL, 'review'])).toBe(BUNDLED_SKILL)
+    // A skill the person chose stays theirs, found or not; with no list yet, nothing changes.
+    expect(effectiveSkill('wrap-up', [BUNDLED_SKILL])).toBe('wrap-up')
+    expect(effectiveSkill('handoff', [])).toBe('handoff')
+  })
+})
 
 describe('companion status', () => {
   test('names the next action and when it runs', async () => {

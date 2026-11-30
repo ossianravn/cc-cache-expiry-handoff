@@ -12,6 +12,7 @@ import {
   PING_PROMPT,
   coldMultiple,
   decide,
+  effectiveSkill,
   experimentRow,
   explicitTtl,
   fmtAgo,
@@ -165,7 +166,7 @@ async function writeLive($: $, endedAt: number) {
     liveDir = await findLiveDir($)
   }
   if (!liveDir || !sessionId) return
-  const [s, snap, run] = await Promise.all([read($, settingsA), read($, snapA), read($, runA)])
+  const [s, snap, run] = await Promise.all([readSettings($), read($, snapA), read($, runA)])
   if (snap.lastAt === 0 && !lastLive) return
   const body = JSON.stringify(liveRecord(s, snap, run, { sessionId, ...liveMeta }))
   if (!endedAt && body === lastLive && now - lastLiveAt < HEARTBEAT_MS) return
@@ -173,6 +174,13 @@ async function writeLive($: $, endedAt: number) {
   await $.fs.write(`${liveDir}/${sessionId}.json`, JSON.stringify(record))
   lastLive = endedAt ? '' : body
   lastLiveAt = now
+}
+
+/** The saved settings, with the skill a handoff would actually run (see effectiveSkill). */
+async function readSettings($: $): Promise<CacheSettings> {
+  const [s, skills] = await Promise.all([read($, settingsA), read($, skillsA)])
+  const skill = effectiveSkill(s.skill, skills)
+  return skill === s.skill ? s : { ...s, skill }
 }
 
 async function setSettings($: $, patch: Partial<CacheSettings>) {
@@ -291,7 +299,7 @@ async function handOffNow($: $, s: CacheSettings) {
 
 /** Once the handoff skill's turn has finished, clear the session if the person asked for it. */
 async function afterHandoffTurn($: $, isAborted: boolean) {
-  const [s, run] = await Promise.all([read($, settingsA), read($, runA)])
+  const [s, run] = await Promise.all([readSettings($), read($, runA)])
   if (!run.handoffPending) return
   await patchRun($, { handoffPending: false })
   if (s.afterHandoff !== 'clear') return
@@ -317,7 +325,7 @@ async function afterHandoffTurn($: $, isAborted: boolean) {
 let lastTickAt = 0
 
 async function tick($: $) {
-  const [s, snap, run] = await Promise.all([read($, settingsA), read($, snapA), read($, runA)])
+  const [s, snap, run] = await Promise.all([readSettings($), read($, snapA), read($, runA)])
   void publish($)
   const now = await $.clock.now()
   const prevTickAt = lastTickAt
@@ -389,6 +397,8 @@ export const register: Register = on => {
     await patchRun($, { isWorking: false, isActing: false, toolsOut: 0, questionsOut: 0 })
     const stored = await $.store.get('settings')
     await update($, settingsA, () => normalizeSettings(stored))
+    // Known before the first handoff, so a missing /handoff falls back to the bundled skill.
+    await refreshSkills($).catch(() => undefined)
     explicit = explicitTtl({
       force5m: await $.env.get('FORCE_PROMPT_CACHING_5M'),
       enable1h: await $.env.get('ENABLE_PROMPT_CACHING_1H'),
@@ -509,7 +519,7 @@ export const register: Register = on => {
     const isOwn = origin?.kind === 'plugin' && origin.name === $.plugin.name
     if (isOwn) return next(e)
     const now = await $.clock.now()
-    const [s, snap] = await Promise.all([read($, settingsA), read($, snapA)])
+    const [s, snap] = await Promise.all([readSettings($), read($, snapA)])
     const tokens = prefixTokens(snap)
     const isCold = snap.lastAt > 0 && remainingMs(now, s, snap) <= 0
     if (s.guard && isCold && e.command === undefined && tokens >= Math.max(s.minTokens, 1)) {
@@ -529,7 +539,7 @@ export const register: Register = on => {
 
   on('command.run', { command: COMMAND }, async ($, e) => {
     const [sub = '', arg = ''] = e.args.trim().split(/\s+/)
-    const s = await read($, settingsA)
+    const s = await readSettings($)
     switch (sub.toLowerCase()) {
       case '':
       case 'settings':
@@ -565,7 +575,7 @@ export const register: Register = on => {
     if (e.props.hasSurvey) return next(e)
     const snap = await read($, snapA)
     if (snap.lastAt === 0) return next(e)
-    const [s, run, tickNow] = await Promise.all([read($, settingsA), read($, runA), read($, nowA)])
+    const [s, run, tickNow] = await Promise.all([readSettings($), read($, runA), read($, nowA)])
     const now = Math.max(tickNow, snap.lastAt)
     const ui = $.ui.resolve(e)
     const { Box, Text, Button } = ui
@@ -639,7 +649,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const [s, snap, run, logs, tickNow, skills, exp] = await Promise.all([
-      read($, settingsA),
+      readSettings($),
       read($, snapA),
       read($, runA),
       read($, logA),
@@ -957,7 +967,7 @@ function barSvg(fill: number, tone: string): string {
 }
 
 async function statusText($: $): Promise<string> {
-  const [s, snap, run, exp] = await Promise.all([read($, settingsA), read($, snapA), read($, runA), read($, expA)])
+  const [s, snap, run, exp] = await Promise.all([readSettings($), read($, snapA), read($, runA), read($, expA)])
   if (snap.lastAt === 0) return 'Prompt cache: waiting for the first reply.'
   const experiment = exp.state === 'active' ? ` Experiment ${exp.id}.` : ''
   const now = await $.clock.now()
