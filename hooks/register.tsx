@@ -834,7 +834,7 @@ export const register: Register = on => {
               ))}
               {run.pings > 0 ? (
                 <Text dimColor size="footnote" wrap="truncate-end">
-                  Kept warm {run.pings}× · {fmtTokens(run.pingRead)} cached tokens read ≈ {fmtTokens(Math.round(run.pingRead / 10))} at full price
+                  Kept warm {run.pings}× · read {fmtTokens(run.pingRead)} cached tokens ≈ {fmtTokens(Math.round(run.pingRead / 10))} at the normal input price
                 </Text>
               ) : null}
             </Box>

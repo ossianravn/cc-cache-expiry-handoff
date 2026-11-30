@@ -191,7 +191,7 @@ The pane shows what it detected and why, such as *Detected: 1 hour (observed)*.
 > [!NOTE]
 > Keep-warm requests are real requests. They're billed to your API account, or counted against your plan's usage, like any other message.
 
-Each keep-warm reads the cached prompt at the cache-read rate, about a tenth of the normal input price, and answers with one word. The pane shows the estimate before it runs, such as *1 keep-warm ≈ 9k tokens at full price*, and totals what it has spent.
+Each keep-warm reads the cached prompt at the cache-read rate, about a tenth of the normal input price, and answers with one word, without thinking or tools. Nothing it sends or gets back is added to your conversation. The pane shows the estimate before it runs, in tokens at the normal input price, next to what rewriting an expired cache would cost: on a 90k-token session, *Costs ≈ 9k tokens at the normal input price, against ≈ 180k to rewrite an expired cache*. It also totals what it has spent.
 
 How much longer **Repeat** keeps the cache warm, with **When: 2 min before**:
 

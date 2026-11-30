@@ -11,7 +11,9 @@ export const TTL_1H = 60 * MIN
 export const MIN_LEAD_SEC = 120
 
 /** Keep-warm question sent over the session's own transcript (`$.model.fork`). */
-export const PING_PROMPT = 'Reply with the single word: warm'
+// Asks for haste in the prompt, not with `effort`: on models without per-message effort,
+// a different effort level rewrites the whole conversation into the cache.
+export const PING_PROMPT = 'Answer straight away, without thinking it over and without using tools. Reply with the single word: warm'
 
 export const DEFAULT_SETTINGS: CacheSettings = {
   mode: 'notify',
@@ -365,8 +367,11 @@ export function rowNotes(now: number, s: CacheSettings, snap: CacheSnapshot, run
   let then: string | undefined
   if (isWarm && !isSmall) {
     const n = plan.pings
-    const price = hasData ? ` for ≈ ${fmtTokens(Math.round((n * tokens) / 10))} tokens at full price` : ''
-    away = n === 0 ? 'Keep-warms used until your next message.' : `Keeps it warm ${fmtSpan(n * (ttl - lead))} longer${price}.`
+    // In tokens at the normal input price: a read costs a tenth, a cold rewrite coldMultiple reads.
+    const price = hasData
+      ? ` Costs ≈ ${fmtTokens(Math.round((n * tokens) / 10))} tokens at the normal input price, against ≈ ${fmtTokens(Math.round((tokens * coldMultiple(ttl)) / 10))} to rewrite an expired cache.`
+      : ''
+    away = n === 0 ? 'Keep-warms used until your next message.' : `Keeps it warm ${fmtSpan(n * (ttl - lead))} longer.${price}`
     then = run.paused || (hasData && !run.armed) || n === 0 ? undefined : `${thenVerb} ${at(plan.thenIn)}`
   }
 

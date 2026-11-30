@@ -314,7 +314,7 @@ describe('schedule and row notes', () => {
     const notes = rowNotes(NOW + 10 * MIN, hour, snap(), run())
     expect(notes.when).toBe('Keeps warm in 48 min')
     expect(notes.then).toBe('Runs /handoff in 1 h 46 min')
-    expect(notes.away).toBe('Keeps it warm 58 min longer for ≈ 15k tokens at full price.')
+    expect(notes.away).toBe('Keeps it warm 58 min longer. Costs ≈ 15k tokens at the normal input price, against ≈ 305k to rewrite an expired cache.')
     expect(notes.skip).toBe('This session: 152k tokens')
     expect(notes.cold).toBe('Rewriting 152k tokens costs ≈ 20× a warm read.')
   })
@@ -325,6 +325,6 @@ describe('schedule and row notes', () => {
     // Mid-turn the last request is older than the message: no countdown from it.
     const midTurn = rowNotes(NOW + 4 * TTL_1H, hour, snap(), run({ activeSince: NOW + 4 * TTL_1H, isWorking: true }))
     expect(midTurn.when).toBe('Keeps warm 58 min after each reply')
-    expect(midTurn.away).toBe('Keeps it warm 58 min longer for ≈ 15k tokens at full price.')
+    expect(midTurn.away).toBe('Keeps it warm 58 min longer. Costs ≈ 15k tokens at the normal input price, against ≈ 305k to rewrite an expired cache.')
   })
 })
