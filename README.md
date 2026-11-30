@@ -80,10 +80,10 @@ Every request Claude Code sends restarts the cache's timer. A **keep-warm** uses
 
 ```mermaid
 flowchart TD
-  A(["Claude replies.<br/>The timer starts."]) --> B{"2 min before expiry:<br/>which action?"}
+  A(["Claude replies.<br/>The timer starts."]) --> B(["2 min before expiry:<br/>your chosen action"])
   B -->|Notify| N["You get a notification"]
   B -->|Hand off| H["Runs your handoff command,<br/>such as /handoff"]
-  B -->|Keep warm| R{"Has it sent as many<br/>keep-warms as you allow?"}
+  B -->|Keep warm| R("Has it sent as many<br/>keep-warms as you allow?")
   R -->|No| W["A keep-warm<br/>restarts the timer"]
   W -->|"waits until 2 min<br/>before expiry again"| B
   R -->|Yes| T["Runs your second choice:<br/>notify or hand off"]
