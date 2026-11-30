@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  A <a href="https://claude.com/claude-code">Claude Code</a> mod that shows how long your prompt cache has left,
-  and keeps it warm, hands off or warns you before it expires.
+  A <a href="https://claude.com/claude-code">Claude Code</a> mod that shows how long your prompt cache has left
+  and, just before it expires, warns you, keeps it warm or hands your work to a fresh session.
 </p>
 
 <p align="center">
@@ -15,38 +15,38 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="#how-it-works">How it works</a> ·
+  <a href="#what-happens-before-the-cache-expires">How it works</a> ·
   <a href="#settings">Settings</a> ·
-  <a href="#costs">Costs</a> ·
+  <a href="#what-it-costs">Costs</a> ·
   <a href="#faq">FAQ</a>
 </p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/band-dark.png">
-  <img src="docs/band-light.png" alt="The cache band above the prompt: a green bar, 59:45 left, 1h cache, 99% hit, 91k cached, warms at 2:00, and a Settings button" width="810">
+  <img src="docs/band-light.png" alt="The countdown bar above the prompt: a green bar with 59:45 left of a 1-hour cache, 99% of the last request read from the cache, 91k tokens cached, a note that it keeps the cache warm when 2:00 is left, and a Settings button" width="810">
 </picture>
 
-## Why
+## Why an expired cache costs you
 
-Claude Code caches your conversation so each new message only pays full price for what's new. The cache lasts **5 minutes** (API key, Bedrock, Vertex) or **1 hour** (Claude subscription) after the last request. Step away longer and it expires: your next message writes the whole conversation back into the cache, which costs about **12× (5 min) or 20× (1 h)** what reading it would. On a 150k-token session, that one message costs as much as twenty normal ones.
+Claude Code stores your conversation in a prompt cache, so each new message pays full price only for the text that is new. With a Claude subscription, the cache lasts **1 hour** after the last request. With an API key, Bedrock, Vertex or Foundry, it lasts **5 minutes**. If you are away longer, it expires, and your next message writes the whole conversation into the cache again. That costs **12.5 times** (5-minute cache) or **20 times** (1-hour cache) as much as reading it from the cache. In a 150k-token conversation with a 1-hour cache, the first message after expiry costs about as much as 20 messages sent while the cache was still warm.
 
-Claude Code doesn't show you that timer. This mod does, and acts on it.
+Claude Code doesn't show when the cache expires. This mod shows a countdown and acts before it reaches zero.
 
-## Features
+## What it does
 
-- **Countdown above the prompt.** Time left, cache lifetime, hit rate and cached tokens. It turns amber shortly before expiry and red after.
-- **One action before expiry**, a chosen time before the cache lapses (2 minutes by default):
-  - **Notify:** a toast and a system notification.
-  - **Keep warm:** a silent one-word request that reads the cache and resets its timer. Nothing appears in your conversation. It repeats while you're away, up to a limit you set.
-  - **Hand off:** runs your own skill or slash command, such as `/handoff`, so a fresh session can pick up the work. It can then `/clear` the session for you.
-- **Ask before a cold send.** When the cache has expired, it can ask before a message rewrites a large prompt, so you can `/compact` or `/clear` first.
-- **Automatic lifetime detection** from your settings, your account type and the traffic itself.
-- **A settings pane that explains itself.** A line under each setting says what it will do in this session right now.
-- **Desktop app and terminal.**
+- **Shows a countdown bar above the prompt** with the time left, the cache lifetime, the share of the last request read from the cache, and the number of cached tokens. The bar turns amber shortly before expiry and red once the cache has expired.
+- **Runs one action shortly before expiry**, 2 minutes before by default. You choose which:
+  - **Notify:** shows a message in Claude Code and a system notification.
+  - **Keep warm:** sends a hidden request that restarts the cache's timer (a *keep-warm*, explained below). Nothing is added to your conversation. It can repeat while you're away, as many times as you allow.
+  - **Hand off:** runs a skill or slash command of your choice, such as `/handoff`, that writes notes so a fresh session can continue the work. It can then run `/clear` for you.
+- **Can ask before an expensive message.** When the cache has expired, it can ask *Send anyway* or *Don't send* before your message writes the conversation into the cache again, so you can run `/compact` or `/clear` first.
+- **Works out the cache lifetime** from your settings, your account type and Claude's replies.
+- **Has a settings pane** where a line under each group says what will happen in this session, such as *Keeps warm in 48 min*.
+- Works in the **desktop app** and the **terminal**.
 
 ## Install
 
-You need Claude Code with mod support. The mod has been tested with versions 2.1.306 to 2.1.319.
+You need a Claude Code version that supports mods (plugins that add their own interface). The mod has been tested with versions 2.1.306 to 2.1.319.
 
 **From a shell:**
 
@@ -64,49 +64,51 @@ claude plugin install cache-expiry-handoff --marketplace ossianravn/cc-cache-exp
 
 **In the desktop app:** click **+** next to the prompt box, choose **Plugins** → **Add marketplace**, enter `ossianravn/cc-cache-expiry-handoff`, then add **cache-expiry-handoff**.
 
-The band appears above the prompt after Claude's next reply.
+The countdown bar appears above the prompt after Claude's next reply.
 
 ## Quick start
 
-1. **Send a message.** Once Claude replies, the band starts counting down.
-2. **Press Settings** on the band, or run `/cache-expiry`.
-3. **Pick an action.** **Keep warm** with **Repeat: Once** is a good start. With a 1-hour cache, that keeps it warm about an hour longer each time you step away.
+1. **Send a message.** When Claude replies, the countdown starts.
+2. **Open the settings pane:** press **Settings** on the countdown bar, or run `/cache-expiry`.
+3. **Choose an action.** With a 1-hour cache, start with **Keep warm** and **Repeat: Once**. The cache then stays warm about an hour longer each time you step away. With a 5-minute cache, a keep-warm adds only 3 minutes, so **Notify** or **Hand off** usually suits you better.
 
-## How it works
+To remove the mod, run `claude plugin uninstall cache-expiry-handoff`.
+
+## What happens before the cache expires
+
+Every request Claude Code sends restarts the cache's timer. A **keep-warm** uses that: the mod resends the conversation's last request with one short message added that asks for a one-word reply. The request reads the cached conversation, which restarts the timer, and the mod throws the reply away. The request never appears in your conversation and never uses tools.
 
 ```mermaid
 flowchart TD
-  A(["Claude replies: the countdown starts"]) --> C(["2 min before expiry"])
-  C -->|Notify| D["Toast and<br/>system alert"]
-  C -->|Hand off| E["Runs your skill,<br/>e.g. /handoff"]
-  C -->|Keep warm| F["Fewer keep-warms<br/>than Repeat?"]
-  F -->|yes| G["Silent keep-warm<br/>resets the timer"]
-  G --> C
-  F -->|no| H["After that:<br/>Notify or Hand off"]
-  E -.->|"After handoff:<br/>Clear session"| I["/clear"]
+  A(["Claude replies.<br/>The timer starts."]) --> B{"2 min before expiry:<br/>which action?"}
+  B -->|Notify| N["You get a notification"]
+  B -->|Hand off| H["Runs your handoff command,<br/>such as /handoff"]
+  B -->|Keep warm| R{"Has it sent as many<br/>keep-warms as you allow?"}
+  R -->|No| W["A keep-warm<br/>restarts the timer"]
+  W -->|"waits until 2 min<br/>before expiry again"| B
+  R -->|Yes| T["Runs your second choice:<br/>notify or hand off"]
+  H -.->|"if you chose to<br/>clear the session"| C["Runs /clear"]
 ```
 
-Notify and Hand off run once per idle stretch, and Keep warm runs as many times as **Repeat** says. Your next message starts a new stretch.
+You set how many keep-warms the mod may send with **Repeat**, the second choice with **After that**, and whether to clear the session with **Afterwards** (see [Settings](#settings)). Notify and Hand off run once each time you step away. When you send a message, the count of keep-warms starts over.
 
-**Keep warm, step by step**, with a 1-hour cache, **When: 2 min before** and **Repeat: Once**:
+**An example.** With a 1-hour cache, **When: 2 min before** and **Repeat: Once**:
 
-| Time since your last message | What happens |
+| Time since Claude's last reply | What happens |
 | --- | --- |
-| 0 | Claude replies. The cache has 60 minutes left. |
-| 58 min | No keep-warm yet in this stretch, so it keeps the cache warm. The cache now runs to 118 min. |
-| 116 min | The one keep-warm is used, so it does **After that** (notify or hand off). |
+| 0 min | Claude replies. The cache expires in 60 minutes. |
+| 58 min | The mod sends a keep-warm. The cache now expires at 118 minutes. |
+| 116 min | The one keep-warm is used, so the mod runs **After that** (notify or hand off). |
 | 118 min | The cache expires. |
-
-A keep-warm is a tool-less, one-word request sent over the session's own transcript. It reads the cached prompt, which resets the cache's timer, and its answer is thrown away.
 
 ## Settings
 
-Open the pane with **Settings** on the band or with `/cache-expiry`. Settings are saved, and new sessions start with them.
+Open the settings pane with **Settings** on the countdown bar or with `/cache-expiry`. Your settings are saved and apply to new sessions too.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pane-dark.png">
-    <img src="docs/pane-light.png" alt="The Prompt cache settings pane: status, Warm now, Run /handoff and Pause buttons, and the Before it expires and Cache sections, each setting with a line saying what it will do" width="400">
+    <img src="docs/pane-light.png" alt="The Prompt cache settings pane: status, Warm now, Run /handoff and Pause buttons, and the Before it expires and Cache sections, each with a line saying what will happen" width="400">
   </picture>
 </p>
 
@@ -115,39 +117,45 @@ Open the pane with **Settings** on the band or with `/cache-expiry`. Settings ar
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Action | Notify | Notify, Keep warm or Hand off. |
-| When | 2 min before | How long before expiry the action runs (2 to 15 min). |
-| Repeat | Once | Keep warm only: how many keep-warms run each time you step away (once to 20 times). |
-| After that | Notify | Keep warm only: what happens once they're used. |
-| Handoff skill | `/handoff` | The skill or slash command to run. |
-| Instructions | *(a short note)* | Text passed to the skill as its arguments. |
-| After handoff | Keep session | **Clear session** runs `/clear` once the skill finishes. |
-| Skip below | 20k tokens | Smaller sessions only get a notification. |
+| When | 2 min before | How long before expiry the action runs: 2, 3, 5, 10 or 15 minutes. |
+| Repeat | Once | Keep warm only. How many keep-warms the mod may send each time you step away: once, twice, or 3, 5, 10 or 20 times. |
+| After that | Notify | Keep warm only. What the mod does when the keep-warms are used up: Notify or Hand off. |
+| Skip below | 20k tokens | Conversations smaller than this only get a notification, since an expired cache costs little to rebuild. |
+
+**Handoff** (shown when Action is Hand off, or Keep warm with **After that: Hand off**)
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Skill | `/handoff` | The skill or slash command to run. |
+| Afterwards | Keep session | **Clear session** runs `/clear` once the skill finishes. |
+| Instructions | A short request to write the handoff now | Text passed to the skill as its arguments. |
 
 **Cache**
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Lifetime | Auto | Auto, 5 min or 1 hour. |
-| Toasts | On | In-app toasts. |
-| System alerts | On | System notifications. |
-| After expiry | Just send | **Ask first** asks before a message rewrites an expired cache. |
+| Lifetime | Auto | Auto, 5 min or 1 hour. See [How the mod knows the cache lifetime](#how-the-mod-knows-the-cache-lifetime). |
+| After expiry | Just send | **Ask first**: once the cache has expired, asks *Send anyway* or *Don't send* before your next message, in conversations at least as large as **Skip below**. |
+| Toasts | On | Messages inside Claude Code. |
+| System alerts | On | Notifications from your operating system. |
+| Experiment | – | Information only. Claude Code keeps an experiment ID for each model in `~/.claude.json`, which Anthropic doesn't document. This row shows it for the session's model, or *none*. |
 
-The pane also has **Warm now**, **Run /handoff** and **Pause** buttons and a short log of what the mod did.
+The pane also has buttons to keep the cache warm now, run the handoff now, and pause the mod for this session, and a short log of what the mod has done.
 
 ### Commands
 
-| Command | Does |
+| Command | What it does |
 | --- | --- |
 | `/cache-expiry` | Opens the settings pane. |
-| `/cache-expiry status` | Prints the cache state. |
-| `/cache-expiry warm` | Keeps the cache warm now. |
+| `/cache-expiry status` | Prints the cache's state. |
+| `/cache-expiry warm` | Sends a keep-warm now. |
 | `/cache-expiry handoff` | Runs the handoff skill now. |
 | `/cache-expiry mode <notify\|warm\|handoff\|warm-handoff>` | Sets the action. `warm-handoff` is Keep warm with **After that: Hand off**. |
-| `/cache-expiry pause` / `resume` | Pauses or resumes actions for this session. |
+| `/cache-expiry pause` / `resume` | Pauses or resumes the actions for this session. |
 
-### A handoff skill
+### A handoff skill to start with
 
-**Hand off** runs any skill or slash command you have. If you don't have one yet, this one writes a `HANDOFF.md` that a fresh session can read. Save it as `~/.claude/skills/handoff/SKILL.md`:
+**Hand off** runs any skill or slash command you have. If you have none, this one writes a `HANDOFF.md` that a fresh session can read. Save it as `~/.claude/skills/handoff/SKILL.md`:
 
 ```markdown
 ---
@@ -160,79 +168,91 @@ the goal, what is done, what is left, decisions made and why, and the files that
 Keep it under one page. Then reply with one line saying where it is.
 ```
 
-Pair it with **After handoff: Clear session**, and your next message starts a fresh session that can read the handoff, instead of rewriting the old cache.
+Set **Afterwards** to **Clear session** as well. When you come back, start with *Read HANDOFF.md and continue*. That message starts a fresh, small conversation instead of writing the old one into the cache again.
 
 ### In the terminal
 
-The band draws as text:
+The countdown bar is drawn as text:
 
 ```text
 ● Cache ████████░░░░ 41:12 1h · 96% hit · 151k cached · warms at 2:00 [ Settings ]
 ```
 
-The settings pane opens inline above the prompt, with the same controls.
+The settings pane opens above the prompt, with the same settings.
 
 ### In Orca
 
-The mod works unchanged in [Orca](https://orca.dev)'s terminals. To see every session at once, add the [Orca plugin](https://github.com/ossianravn/orca-cache-expiry). It puts the cache of the session that expires first in Orca's status bar, and lists all sessions in a sidebar panel.
+The mod works unchanged in [Orca](https://orca.dev)'s terminals. To see all your sessions at once, add the [Orca plugin](https://github.com/ossianravn/orca-cache-expiry). It shows the session whose cache expires first in Orca's status bar, and lists every session in a sidebar panel.
 
-## Cache lifetime
+## How the mod knows the cache lifetime
 
-On **Auto**, the mod works out the lifetime in this order:
+With **Lifetime: Auto**, the mod checks these in order and uses the first that gives an answer:
 
 1. **Your settings:** `FORCE_PROMPT_CACHING_5M`, `CLAUDE_CODE_PROMPT_CACHE_TTL`, the `promptCacheTtl` setting, then `ENABLE_PROMPT_CACHING_1H`.
-2. **The traffic:** a cache hit after more than five idle minutes proves a 1-hour cache.
+2. **Claude's replies:** if the cache is still read after more than five minutes without a request, it must be the 1-hour cache.
 3. **Your account:** a Claude subscription means 1 hour. An API key, Bedrock, Vertex or Foundry means 5 minutes.
 
-The pane shows what it detected and why, such as *Detected: 1 hour (observed)*.
+The pane shows what it found and how, such as *Detected: 1 hour (observed)*.
 
-## Costs
+## What it costs
 
 > [!NOTE]
-> Keep-warm requests are real requests. They're billed to your API account, or counted against your plan's usage, like any other message.
+> Keep-warms are real requests. They're billed to your API account, or counted against your plan's usage, like any other message.
 
-Each keep-warm reads the cached prompt at the cache-read rate, about a tenth of the normal input price, and answers with one word, without thinking or tools. Nothing it sends or gets back is added to your conversation. The pane shows the estimate before it runs, in tokens at the normal input price, next to what rewriting an expired cache would cost: on a 90k-token session, *Costs ≈ 9k tokens at the normal input price, against ≈ 180k to rewrite an expired cache*. It also totals what it has spent.
+A keep-warm reads the cached conversation at the cache-read price, about a tenth of the normal input price, and gets a one-word reply. In a 90k-token conversation, one keep-warm costs about as much as 9k tokens of normal input. Before it runs, the pane shows that estimate next to the cost of writing an expired cache again: *Costs ≈ 9k tokens at the normal input price, against ≈ 180k to rewrite an expired cache*. It also adds up what keep-warms have cost so far.
 
 How much longer **Repeat** keeps the cache warm, with **When: 2 min before**:
 
-| Repeat | 1-hour cache | 5-minute cache |
+| Repeat | Extra time with a 1-hour cache | Extra time with a 5-minute cache |
 | --- | --- | --- |
 | Once | 58 min | 3 min |
 | 5 times | 4 h 50 min | 15 min |
 | 20 times | 19 h 20 min | 1 h |
 
-With a 1-hour cache, rewriting an expired cache costs about as much as 20 keep-warms, so even **Repeat: 20 times** costs about one rewrite. With a 5-minute cache, each keep-warm buys only 3 minutes.
+With a 1-hour cache, writing an expired cache again costs as much as about 20 keep-warms, so even **Repeat: 20 times** costs no more than one expired cache. With a 5-minute cache, it costs as much as about 12 keep-warms, which keep the cache warm for about 36 minutes. Keep warm then pays off only if you're usually back within about half an hour.
 
 ## FAQ
 
 <details>
 <summary><b>Does a keep-warm show up in my conversation?</b></summary>
 
-No. It's sent beside the conversation, not into it, and its answer is discarded. Only the timer changes.
+No. It is sent alongside the conversation, not into it, and its reply is thrown away. Only the cache's timer changes.
 </details>
 
 <details>
-<summary><b>What happens if I come back in the middle of a keep-warm or handoff?</b></summary>
+<summary><b>Does the mod act while Claude waits for my answer?</b></summary>
 
-Your message goes through as usual. Sending a message also starts a new idle stretch, so the mod acts again only after your next reply.
+Yes. When Claude asks you a question or waits for you to approve a plan, the countdown keeps running and the mod acts as it would in an idle session. A handoff first stops the waiting turn, as pressing Esc would, because a skill can't run while a turn is open. Nothing is answered or approved for you. The question stays in the conversation, so the handoff can include it. While a tool runs for a long time or waits for your permission, the mod still sends keep-warms.
+</details>
+
+<details>
+<summary><b>Does it work while Claude Code is closed or my computer sleeps?</b></summary>
+
+No. The mod runs inside Claude Code, so it can't act while Claude Code isn't running or the computer sleeps. After the desktop app restarts, a session's mod starts only when you open that session. If the cache expired in the meantime, the mod tells you when it starts again.
+</details>
+
+<details>
+<summary><b>What happens if I come back during a keep-warm or handoff?</b></summary>
+
+Your message goes through as usual, and the count of keep-warms starts over. The mod acts again only after Claude's next reply.
 </details>
 
 <details>
 <summary><b>Does it send data anywhere?</b></summary>
 
-No. The mod makes no network calls of its own. Keep-warms go through Claude Code's own model connection. Settings and the last countdown of each session are stored in a JSON file under `~/.claude/plugins/store/`.
+No. The mod makes no network calls of its own. Keep-warms go through Claude Code's own connection to the model. Your settings and each session's last countdown are stored in a JSON file under `~/.claude/plugins/store/`.
 </details>
 
 <details>
-<summary><b>The band says "Waiting for the first reply".</b></summary>
+<summary><b>The countdown bar says "Waiting for the first reply".</b></summary>
 
-The mod learns the cache state from Claude's replies. It shows the countdown after the next one.
+The mod reads the cache's state from Claude's replies, so the countdown starts after the next one.
 </details>
 
 <details>
 <summary><b>Can I use it alongside other cache mods?</b></summary>
 
-Yes, but you'll see two bands. If you use `prompt-cache-control`, you may want to turn one off.
+Yes, but you'll see two countdown bars, and if both keep the cache warm, you pay for both keep-warms. If you also use `prompt-cache-control`, turn one of them off with `claude plugin disable`.
 </details>
 
 ## Develop
@@ -247,16 +267,17 @@ claude --plugin-dir .
 
 | Path | Holds |
 | --- | --- |
-| `hooks/logic.ts` | Lifetime detection, the before-expiry decision, the schedule and the pane's lines. Pure functions, no Claude Code API. |
-| `hooks/register.tsx` | The hooks, the band and the settings pane. |
-| `hooks/register.test.tsx` | Tests for both. |
-| `types/index.d.ts` | The mod's settings and state types, and `CacheLive`, the status file companions read. |
+| `hooks/logic.ts` | Lifetime detection, the decision of what to do before expiry, the schedule and the pane's lines. Pure functions, no Claude Code API. |
+| `hooks/register.tsx` | The hooks, the countdown bar and the settings pane. |
+| `hooks/countdown.tsx` | The countdown's seconds, which redraw on their own. |
+| `hooks/register.test.tsx` | Tests. |
+| `types/index.d.ts` | The mod's settings and state types, and `CacheLive`, the status file that companion plugins read. |
 
 Issues and pull requests are welcome.
 
 ## Credits
 
-Inspired by [cache-tax](https://github.com/karanb192/cache-tax), for keep-warm and the cold-send guard, and by the `prompt-cache-control` mod in [claude-code-templates](https://github.com/davila7/claude-code-templates), for the countdown band and lifetime detection.
+Inspired by [cache-tax](https://github.com/karanb192/cache-tax), for keep-warm and the question before an expensive message, and by the `prompt-cache-control` mod in [claude-code-templates](https://github.com/davila7/claude-code-templates), for the countdown bar and lifetime detection.
 
 ## License
 
