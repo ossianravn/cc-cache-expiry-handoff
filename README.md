@@ -23,7 +23,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/band-dark.png">
-  <img src="docs/band-light.png" alt="The countdown bar above the prompt: a green bar with 59:45 left of a 1-hour cache, 99% of the last request read from the cache, 91k tokens cached, a note that it keeps the cache warm when 2:00 is left, and a Settings button" width="810">
+  <img src="docs/band-light.png" alt="The countdown bar above the prompt: a green bar with 56:59 left of a 1-hour cache, 95% of the last request read from the cache, 90k tokens cached, a note that it keeps the cache warm when 3:00 is left, and a Settings button" width="810">
 </picture>
 
 ## Why an expired cache costs you
@@ -108,7 +108,7 @@ Open the settings pane with **Settings** on the countdown bar or with `/cache-ex
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pane-dark.png">
-    <img src="docs/pane-light.png" alt="The Prompt cache settings pane: status, Warm now, Run /handoff and Pause buttons, and the Before it expires and Cache sections, each with a line saying what will happen" width="400">
+    <img src="docs/pane-light.png" alt="The Prompt cache settings pane: the cache's status, buttons for Warm now, Run /handoff and Pause, then the Before it expires, Handoff and Cache groups, each followed by lines saying what will happen in this session, such as Keeps warm in 56 min" width="420">
   </picture>
 </p>
 
