@@ -66,8 +66,7 @@ export type CacheRun = {
 
 /**
  * The server-side experiment Claude Code has cached for the session's model
- * (`data.atis` of its client-data slot in ~/.claude.json). Only the first
- * three characters of the ID are kept.
+ * (`data.atis` of its client-data slot in ~/.claude.json).
  */
 export type CacheExperiment = {
   /** `active`: an ID is cached; `none`: the slot has no ID; `unknown`: no slot or unreadable. */

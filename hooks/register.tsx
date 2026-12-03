@@ -207,8 +207,8 @@ async function refreshSkills($: $) {
 
 /**
  * Reads the experiment ID Claude Code cached for the session's model from its
- * global config (CLAUDE_CONFIG_DIR, else the home folder). Keeps three
- * characters of it, and remembers when each ID was first seen.
+ * global config (CLAUDE_CONFIG_DIR, else the home folder), and remembers when
+ * each ID was first seen.
  */
 async function refreshExperiment($: $) {
   try {

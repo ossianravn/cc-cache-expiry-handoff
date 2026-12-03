@@ -416,7 +416,7 @@ export const bareModel = (model: string) => model.replace(/\[[^\]]*\]$/, '').tri
 /**
  * The experiment ID cached for `model` in the parsed ~/.claude.json: the newest
  * slot of the signed-in organisation, preferring the session's own entrypoint
- * (`cli`, `claude-desktop`, ...). Only the ID's first three characters leave here.
+ * (`cli`, `claude-desktop`, ...).
  */
 export function readExperiment(config: unknown, model: string, entrypoint?: string): CacheExperiment {
   const want = bareModel(model)
@@ -434,7 +434,7 @@ export function readExperiment(config: unknown, model: string, entrypoint?: stri
   const newest = pool.reduce<Slot | undefined>((best, s) => (best === undefined || at(s) > at(best) ? s : best), undefined)
   if (!newest) return { ...EMPTY_EXP, model: want }
   const atis = newest.data?.atis
-  const id = typeof atis === 'string' ? atis.trim().slice(0, 3) : ''
+  const id = typeof atis === 'string' ? atis.trim() : ''
   return { state: id ? 'active' : 'none', id, model: want, updatedAt: at(newest), firstSeenAt: 0 }
 }
 
@@ -457,9 +457,9 @@ export function fmtDay(ms: number): string {
 /** The Experiment row: its value and the line under it. */
 export function experimentRow(now: number, exp: CacheExperiment): { value: string; note: string } {
   const model = exp.model ? fmtModel(exp.model) : 'this model'
-  // The note states the value too: it is read on its own, under the group.
+  // The note states the state too: it is read on its own, under the group. The ID itself is long, so only the row has it.
   if (exp.state === 'active') {
-    return { value: exp.id, note: `${exp.id} for ${model} · first seen ${fmtDay(exp.firstSeenAt || exp.updatedAt)}` }
+    return { value: exp.id, note: `active for ${model} · first seen ${fmtDay(exp.firstSeenAt || exp.updatedAt)}` }
   }
   if (exp.state === 'none') {
     return { value: 'None', note: `none for ${model}${exp.updatedAt > 0 ? ` · updated ${fmtAgo(now - exp.updatedAt)}` : ''}` }

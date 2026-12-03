@@ -171,7 +171,7 @@ const STORED: Record<string, unknown> = {
   run: { shape: 'run-1', value: run() },
   settings: { shape: 'settings-1', value: DEFAULT_SETTINGS },
   now: NOW + 2 * MIN,
-  exp: { state: 'active', id: '34e', model: 'claude-opus-5-5', updatedAt: NOW, firstSeenAt: NOW },
+  exp: { state: 'active', id: '34e0aa11ff', model: 'claude-opus-5-5', updatedAt: NOW, firstSeenAt: NOW },
 }
 
 describe('experiment', () => {
@@ -181,7 +181,7 @@ describe('experiment', () => {
     clientDataCacheSlots: Object.fromEntries(slots.map((s, i) => [`k${i}`, s])),
   })
 
-  test('takes the newest slot of the model and org, keeping three characters', async () => {
+  test('takes the newest slot of the model and org, with its full ID', async () => {
     const c = config(
       slot({ at: 5, data: { atis: '34e0aa11ff' } }),
       slot({ at: 9, data: { atis: 'eab0bb22ee' } }),
@@ -190,7 +190,7 @@ describe('experiment', () => {
     )
     expect(readExperiment(c, 'claude-opus-5-5[1m]', 'cli')).toEqual({
       state: 'active',
-      id: 'eab',
+      id: 'eab0bb22ee',
       model: 'claude-opus-5-5',
       updatedAt: 9,
       firstSeenAt: 0,
@@ -200,7 +200,7 @@ describe('experiment', () => {
   test("prefers the session's own entrypoint, and a slot without an ID is no experiment", async () => {
     const c = config(slot({ at: 9, data: { atis: '34e000' } }), slot({ at: 5, entrypoint: 'claude-desktop' }))
     expect(readExperiment(c, 'claude-opus-5-5', 'claude-desktop').state).toBe('none')
-    expect(readExperiment(c, 'claude-opus-5-5', 'sdk-ts').id).toBe('34e')
+    expect(readExperiment(c, 'claude-opus-5-5', 'sdk-ts').id).toBe('34e000')
   })
 
   test('no slot, or no config, is unknown', async () => {
@@ -276,8 +276,8 @@ test('the settings pane draws every mode on terminal and desktop', async ($, on)
       if (m !== 'notify') expect(await ui.find({ key: 'min' })).toBeDefined()
       if (m === 'handoff') expect(await ui.find({ key: 'skill' })).toBeDefined()
       if (m === 'warm') expect(await ui.find({ type: 'Text', text: /^Keeps warm in 1 min\.$/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /^34e$/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /^Experiment: 34e for Opus 5\.5 · first seen / })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^34e0aa11ff$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^Experiment: active for Opus 5\.5 · first seen / })).toBeDefined()
       await ui.unmount()
     }
   }
