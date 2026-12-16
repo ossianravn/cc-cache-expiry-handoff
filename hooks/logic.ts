@@ -1,7 +1,7 @@
 // Pure logic of the mod: defaults, the cache lifetime, the decision of what to
 // do before expiry, and formatting. No `$` here, so it is easy to test.
 
-import type { CacheExperiment, CacheLive, CacheLogEntry, CacheMode, CacheRun, CacheSettings, CacheSnapshot, CacheTtlChoice } from '../types'
+import type { CacheExperiment, CacheLive, CacheLogEntry, CacheMode, CacheRegion, CacheRun, CacheSettings, CacheSnapshot, CacheTtlChoice } from '../types'
 
 export const MIN = 60_000
 export const TTL_5M = 5 * MIN
@@ -404,6 +404,23 @@ export function rowNotes(now: number, s: CacheSettings, snap: CacheSnapshot, run
     skip,
     cold: `Rewriting ${hasData ? `${fmtTokens(tokens)} tokens` : 'an expired cache'} costs ≈ ${multiple}× a warm read.`,
   }
+}
+
+// ---------- the countdown region ----------
+
+// The desktop gives up on a region that takes over 2 seconds to draw, which happens when the app is busy or
+// the computer wakes up. A region that failed stays dead under its key and shows the error in the band, so
+// each failure moves the countdown to a new key, after a pause on plain text: a minute, then one longer each time.
+
+export const EMPTY_REGION: CacheRegion = { faults: 0, holdUntil: 0 }
+
+export const regionKey = (r: CacheRegion) => (r.faults === 0 ? 'countdown' : `countdown-${r.faults}`)
+
+export function regionAfterFault(now: number, r: CacheRegion, key: string): CacheRegion {
+  // The same region drawn in two places fails in both: count it once.
+  if (key !== regionKey(r)) return r
+  const faults = r.faults + 1
+  return { faults, holdUntil: now + faults * MIN }
 }
 
 // ---------- experiment ----------

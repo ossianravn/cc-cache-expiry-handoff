@@ -5,6 +5,7 @@ import type { CacheExperiment, CacheLogEntry, CacheLogKind, CacheMode, CacheRun,
 import {
   DEFAULT_SETTINGS,
   EMPTY_EXP,
+  EMPTY_REGION,
   EMPTY_SNAP,
   IDLE_RUN,
   MIN,
@@ -34,6 +35,8 @@ import {
   prefixTokens,
   pushLog,
   readExperiment,
+  regionAfterFault,
+  regionKey,
   remainingMs,
   rowNotes,
   ttlMs,
@@ -66,6 +69,7 @@ const logA = atom({ plugin: 'cache-expiry-handoff', key: 'log' } as const, [], {
 const nowA = atom({ plugin: 'cache-expiry-handoff', key: 'now' } as const, 0)
 const skillsA = atom({ plugin: 'cache-expiry-handoff', key: 'skills' } as const, [])
 const expA = atom({ plugin: 'cache-expiry-handoff', key: 'exp' } as const, EMPTY_EXP)
+const regionA = atom({ plugin: 'cache-expiry-handoff', key: 'region' } as const, EMPTY_REGION)
 // On graphical surfaces any redraw of the band rebuilds the settings pane too, which drops the focus of
 // a text field and redraws an open dropdown. So the per-second countdown holds while the person uses the
 // pane: while it has the keyboard (`$.ui.panes`), and for a minute after focus or typing reaches one of
@@ -575,7 +579,7 @@ export const register: Register = on => {
     if (e.props.hasSurvey) return next(e)
     const snap = await read($, snapA)
     if (snap.lastAt === 0) return next(e)
-    const [s, run, tickNow] = await Promise.all([readSettings($), read($, runA), read($, nowA)])
+    const [s, run, tickNow, region] = await Promise.all([readSettings($), read($, runA), read($, nowA), read($, regionA)])
     const now = Math.max(tickNow, snap.lastAt)
     const ui = $.ui.resolve(e)
     const { Box, Text, Button } = ui
@@ -591,10 +595,15 @@ export const register: Register = on => {
     const hit = Math.round(hitRate(snap) * 100)
     const tokens = fmtTokens(prefixTokens(snap))
 
-    // Where the surface draws regions, the seconds tick there; elsewhere the time moves a minute at a time.
+    // Where the surface draws regions, the seconds tick there; elsewhere, and for a while after a region
+    // failed, the time moves a minute at a time.
     const time =
-      'Client' in ui ? (
-        <ui.Client key="countdown" module="./countdown.tsx" props={{ now, expiresAt: snap.lastAt + ttl, isLive }} />
+      'Client' in ui && now >= region.holdUntil ? (
+        <ui.Client
+          key={regionKey(region)}
+          module="./countdown.tsx"
+          props={{ now, expiresAt: snap.lastAt + ttl, isLive }}
+        />
       ) : (
         <Text tabular color={isCold ? 'error' : undefined} wrap="truncate-end">
           {isLive ? 'in use' : isCold ? `expired ${fmtAgo(-left)}` : fmtSpan(left)}
@@ -637,6 +646,13 @@ export const register: Register = on => {
         </Box>
       </Box>
     )
+  })
+
+  on('ui.fault', async ($, e, next) => {
+    const now = await $.clock.now()
+    await update($, regionA, r => regionAfterFault(now, r, e.element))
+    $.ui.log(`Countdown region failed on ${e.surface} (${e.phase}): ${e.reason}`, { to: 'debug' })
+    return next(e)
   })
 
   // ---------- the settings pane ----------

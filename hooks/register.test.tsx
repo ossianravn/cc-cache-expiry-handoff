@@ -2,6 +2,7 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import {
   DEFAULT_SETTINGS,
+  EMPTY_REGION,
   EMPTY_SNAP,
   IDLE_RUN,
   MIN,
@@ -19,6 +20,7 @@ import {
   nextAction,
   normalizeSettings,
   readExperiment,
+  regionAfterFault,
   rowNotes,
   schedule,
 } from './logic'
@@ -159,6 +161,7 @@ const BAND = {
   props: {
     hasSurvey: false,
     isWorking: false,
+    isCollapsed: false,
     maxRows: 10,
     bodyColumns: 100,
     scroll: { offset: 0, bodyRows: 10 },
@@ -233,6 +236,29 @@ test('the band counts down the seconds in its own region on terminal and desktop
     expect(await ui.find({ type: 'Text', text: /notifies at 2:00/ })).toBeDefined()
     await ui.unmount()
   }
+})
+
+test('a countdown region that failed gives way to plain text, then comes back under a new key', async ($, on) => {
+  let now = NOW + 2 * MIN
+  let region = regionAfterFault(now, EMPTY_REGION, 'countdown')
+  on('state.get', (_, e) => {
+    const key = (e as { key: string }).key
+    const value = key === 'now' ? now : key === 'region' ? region : STORED[key]
+    return { value: { value, version: value === undefined ? 0 : 1 } }
+  })
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(await ui.find({ type: 'Client' })).toBe(undefined)
+  expect(await ui.find({ type: 'Text', text: /^3 min$/ })).toBeDefined()
+
+  now += MIN
+  await ui.redraw()
+  expect((await ui.find({ type: 'Text', text: /^2:00$/, in: 'countdown-1' }))?.text).toBe('2:00')
+
+  // A late report about the old region changes nothing; the next failure pauses for a minute longer.
+  expect(regionAfterFault(now, region, 'countdown')).toBe(region)
+  region = regionAfterFault(now, region, 'countdown-1')
+  expect(region).toEqual({ faults: 2, holdUntil: now + 2 * MIN })
+  await ui.unmount()
 })
 
 test('the band stays out of the way before the first reply', async ($, on) => {

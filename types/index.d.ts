@@ -64,6 +64,13 @@ export type CacheRun = {
   phase: 'idle' | 'warming' | 'handed-off' | 'notified' | 'stopped'
 }
 
+/** The countdown region's failures, as `ui.fault` reports them. */
+export type CacheRegion = {
+  faults: number
+  /** Until when the band draws the time as plain text instead of in the region. */
+  holdUntil: number
+}
+
 /**
  * The server-side experiment Claude Code has cached for the session's model
  * (`data.atis` of its client-data slot in ~/.claude.json).
@@ -132,6 +139,7 @@ declare module 'claude-code' {
       exp: CacheExperiment
       /** Until when the countdown holds: focus or typing in one of the pane's controls sets it a minute ahead. */
       editUntil: number
+      region: CacheRegion
     }
   }
 }
