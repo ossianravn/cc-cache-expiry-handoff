@@ -46,7 +46,7 @@ Claude Code doesn't show when the cache expires. This mod shows a countdown and 
 
 ## Install
 
-You need a Claude Code version that supports mods (plugins that add their own interface). The mod has been tested with versions 2.1.306 to 2.1.319.
+You need a Claude Code version that supports mods (plugins that add their own interface). The mod has been tested with versions 2.1.306 to 2.1.319 and with 2.1.348.
 
 **From a shell:**
 
@@ -65,6 +65,12 @@ claude plugin install cache-expiry-handoff --marketplace ossianravn/cc-cache-exp
 **In the desktop app:** click **+** next to the prompt box, choose **Plugins** → **Add marketplace**, enter `ossianravn/cc-cache-expiry-handoff`, then add **cache-expiry-handoff**.
 
 The countdown bar appears above the prompt after Claude's next reply.
+
+**To update the mod,** run this command, then start a new session. The [upgrade notes](docs/upgrading.md) list what is new in each version.
+
+```bash
+claude plugin update cache-expiry-handoff@cc-cache-expiry-handoff
+```
 
 ## Quick start
 
