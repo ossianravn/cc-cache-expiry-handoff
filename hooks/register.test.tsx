@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'claude-code/testing'
+import { describe, expect, mock, test } from 'claude-code/testing'
 
 import {
   DEFAULT_SETTINGS,
@@ -307,6 +307,28 @@ test('the settings pane draws every mode on terminal and desktop', async ($, on)
       await ui.unmount()
     }
   }
+})
+
+test('/cache-expiry handoff starts the skill once the command itself has answered', async ($, on) => {
+  const clock = mock.clock(on, { now: NOW })
+  const started: string[] = []
+  on('command.run', { command: 'handoff' }, (_, e) => {
+    started.push(e.args)
+    return { text: '' }
+  })
+
+  // Claude Code refuses a command started inside another command's hook, so none may start before the answer.
+  const answer = await $.command.run({
+    command: 'cache-expiry',
+    args: 'handoff',
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: false, columns: 100 },
+  })
+  expect(started).toEqual([])
+  expect(answer.text).toBe('Running /handoff.')
+
+  await clock.advance(1000)
+  expect(started).toEqual([DEFAULT_SETTINGS.skillArgs])
 })
 
 test('settings keep a valid Afterwards choice and drop a bad one', async () => {

@@ -552,8 +552,11 @@ export const register: Register = on => {
       case 'warm':
         return { text: (await warmNow($, s, true)) ? 'Kept the prompt cache warm.' : 'Keep-warm failed; see /cache-expiry.' }
       case 'handoff':
-        await handOffNow($, s)
-        return { text: `Ran /${s.skill}.` }
+        // Run once this command has answered: a command can't start inside another command's hook.
+        // Disarmed until then, so the automatic handoff doesn't run as well.
+        await patchRun($, { armed: false })
+        $.clock.after(500, () => void handOffNow($, s))
+        return { text: `Running /${s.skill}.` }
       case 'pause':
         await patchRun($, { paused: true })
         return { text: 'Cache actions paused for this session.' }

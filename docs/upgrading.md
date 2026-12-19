@@ -6,6 +6,10 @@ Update the mod with this command, then start a new session. Your settings are ke
 claude plugin update cache-expiry-handoff@cc-cache-expiry-handoff
 ```
 
+## To 0.3.1
+
+No action is needed. The command `/cache-expiry handoff` now starts the handoff skill. In earlier versions it answered "Ran /handoff", but the skill did not start.
+
 ## To 0.3.0
 
 **If you use Keep warm, check the Repeat setting.** It replaces **While away**. While away set how long the mod kept the cache warm. **Repeat** sets how many keep-warms it sends each time you step away. The mod changes your saved time to one keep-warm per hour, rounded up.
