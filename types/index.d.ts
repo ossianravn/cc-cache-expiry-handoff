@@ -45,6 +45,8 @@ export type CacheRun = {
   armed: boolean
   /** When the person last sent something: keep-warm counts its budget from here. */
   activeSince: number
+  /** True once Claude Code vouched for a message as the person's: the host's own messages stop counting as theirs. */
+  hasPerson?: boolean
   pings: number
   /** Automatic keep-warms since the person's last message; `warmTimes` caps them. */
   awayPings?: number

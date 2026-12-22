@@ -1,3 +1,4 @@
+import type { PromptOrigin } from 'claude-code'
 import { describe, expect, mock, test } from 'claude-code/testing'
 
 import {
@@ -329,6 +330,61 @@ test('/cache-expiry handoff starts the skill once the command itself has answere
 
   await clock.advance(1000)
   expect(started).toEqual([DEFAULT_SETTINGS.skillArgs])
+})
+
+test('a stretch away gets one round of keep-warms and one handoff, whatever reports in meanwhile', async ($, on) => {
+  const clock = mock.clock(on, { now: NOW })
+  mock.store(on, { settings: { ...DEFAULT_SETTINGS, mode: 'warm-handoff', warmTimes: 2, ttl: '5m' } })
+  mock.env(on, {})
+  const ran: string[] = []
+  const usage = { input_tokens: 300, output_tokens: 1, cache_read_input_tokens: 200_000, cache_creation_input_tokens: 0, model: 'm' }
+  on('session.id', () => ({ value: 'abc' }))
+  on('session.cwd', () => ({ value: 'C:/p' }))
+  on('session.model', () => ({ value: 'm' }))
+  on('session.usage', () => ({ value: { startedAt: NOW, context: {}, rateLimits: [{ kind: 'five_hour' }] } }) as never)
+  on('settings.read', () => ({ value: {} }))
+  on('command.list', () => ({ value: [] }))
+  on('command.register', () => ({ value: undefined }) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('fs.exists', () => ({ value: false }))
+  on('model.fork', () => {
+    ran.push('warm')
+    return { value: { isAnswered: true, text: 'warm', usage } } as never
+  })
+  on('command.run', { command: 'handoff' }, () => {
+    ran.push('handoff')
+    return { text: '' }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('turn.step', async function* (_, e) {
+    return { turnId: e.turnId, index: e.index, answer: 'ok', toolUses: [], stopReason: 'end_turn', usage } as never
+  })
+
+  let turns = 0
+  /** Messages arrive and Claude answers each; then nothing happens for longer than a round takes. */
+  const thenAway = async (...messages: { kind: PromptOrigin['kind']; isMeta?: true }[]) => {
+    ran.length = 0
+    for (const { kind, isMeta } of messages) {
+      const turnId = `t${++turns}`
+      await $.prompt.submit({ text: 'hi', origin: { kind } as PromptOrigin, isMeta, wait: false })
+      await $.turn.start({ text: 'hi', turnId })
+      for await (const _ of $.turn.step({ turnId, index: 0, model: 'm', messageCount: 1 }));
+      await $.turn.complete({ answer: 'ok', turnId, reason: 'answer', isAborted: false, durationMs: 1 })
+    }
+    await clock.advance(10 * MIN)
+    return ran.join(' ')
+  }
+
+  await $.session.start({ cwd: 'C:/p', surface: 'desktop', isInteractive: true })
+  // Before anyone has typed, a message from the program that runs the session is all there is to go by.
+  expect(await thenAway({ kind: 'sdk' })).toBe('warm warm handoff')
+  expect(await thenAway({ kind: 'composer' })).toBe('warm warm handoff')
+  // A subagent's report, a finished background task, two kinds of scheduled message, the desktop app's own note.
+  const reports = [{ kind: 'peer' }, { kind: 'task-notification' }, { kind: 'scheduled-trigger' }, { kind: 'unclassified', isMeta: true }, { kind: 'sdk' }] as const
+  expect(await thenAway(...reports)).toBe('')
+  expect(await thenAway({ kind: 'composer' })).toBe('warm warm handoff')
 })
 
 test('settings keep a valid Afterwards choice and drop a bad one', async () => {

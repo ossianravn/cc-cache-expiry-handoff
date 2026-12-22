@@ -201,6 +201,36 @@ export type Action =
   | { kind: 'handoff' }
   | { kind: 'notify'; reason?: string }
 
+/** Message origins Claude Code vouches for as the person: typed, sent from a phone or chat, or a click in the app. */
+const PERSON_ORIGINS: readonly string[] = ['composer', 'bridge', 'slack-ping', 'channel', 'auto-continuation']
+
+/** Who sent a message, as far as its origin tells. */
+export type Sender =
+  /** The person. */
+  | 'person'
+  /** The program that runs the session: what the person typed there, or a note of its own. */
+  | 'host'
+  /** A subagent, a background task, a schedule, another session or another mod. */
+  | 'background'
+
+export function senderOf(origin: { kind: string; asUser?: true } | undefined, isMeta = false): Sender {
+  const kind = origin?.kind
+  if (kind === 'plugin') return origin?.asUser ? 'person' : 'background'
+  if (kind !== undefined && PERSON_ORIGINS.includes(kind)) return 'person'
+  return !isMeta && (kind === undefined || kind === 'sdk' || kind === 'unclassified') ? 'host' : 'background'
+}
+
+/**
+ * Whether a message means the person is back, which starts a new round of keep-warms and one more action.
+ *
+ * Some programs never vouch for what the person typed, so a host's message counts until this session has
+ * seen one that is vouched for. The desktop app vouches: its unvouched messages are notes, such as
+ * another session having finished.
+ */
+export function isPersonBack(sender: Sender, run: CacheRun): boolean {
+  return sender === 'person' || (sender === 'host' && !run.hasPerson)
+}
+
 /** Tools that wait for the person's answer: a question put to them, a plan to approve. */
 export const PERSON_TOOLS: readonly string[] = ['AskUserQuestion', 'ExitPlanMode']
 

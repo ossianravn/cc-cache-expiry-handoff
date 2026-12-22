@@ -6,6 +6,10 @@ Update the mod with this command, then start a new session. Your settings are ke
 claude plugin update cache-expiry-handoff@cc-cache-expiry-handoff
 ```
 
+## To 0.3.2
+
+No action is needed. The keep-warms and the handoff now run once each time you step away, also when subagents, background tasks or other sessions report while you are gone. In earlier versions, such a report started a new round, so the handoff could run twice.
+
 ## To 0.3.1
 
 No action is needed. The command `/cache-expiry handoff` now starts the handoff skill. In earlier versions it answered "Ran /handoff", but the skill did not start.

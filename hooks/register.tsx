@@ -18,6 +18,7 @@ import {
   explicitTtl,
   fmtAgo,
   isMissedExpiry,
+  isPersonBack,
   isWaitingOnPerson,
   PERSON_TOOLS,
   fmtClock,
@@ -39,6 +40,7 @@ import {
   regionKey,
   remainingMs,
   rowNotes,
+  senderOf,
   ttlMs,
   ttlSource,
 } from './logic'
@@ -447,7 +449,7 @@ export const register: Register = on => {
     await publish($, await $.clock.now())
     if (e.reason === 'clear') {
       await setSnap($, () => EMPTY_SNAP)
-      await update($, runA, r => ({ ...IDLE_RUN, paused: r.paused }))
+      await update($, runA, r => ({ ...IDLE_RUN, paused: r.paused, hasPerson: r.hasPerson }))
       await update($, logA, () => [])
     }
     return next(e)
@@ -518,10 +520,13 @@ export const register: Register = on => {
   })
 
   // A person's message arms the before-expiry action; the optional guard asks before a cold send.
+  // Anything else that reaches the session, such as a subagent's report, restarts the cache's timer (see
+  // `turn.step`) but isn't the person back: after a handoff it must not lead to another.
   on('prompt.submit', async ($, e, next) => {
-    const origin = e.origin as { kind: string; name?: string } | undefined
-    const isOwn = origin?.kind === 'plugin' && origin.name === $.plugin.name
-    if (isOwn) return next(e)
+    const origin = e.origin as { kind: string; name?: string; asUser?: true } | undefined
+    if (origin?.kind === 'plugin' && origin.name === $.plugin.name) return next(e)
+    const sender = senderOf(origin, e.isMeta)
+    if (!isPersonBack(sender, await read($, runA))) return next(e)
     const now = await $.clock.now()
     const [s, snap] = await Promise.all([readSettings($), read($, snapA)])
     const tokens = prefixTokens(snap)
@@ -538,6 +543,7 @@ export const register: Register = on => {
       }
     }
     await patchRun($, { armed: true, activeSince: now, awayPings: 0, phase: 'idle', handoffPending: false })
+    if (sender === 'person') await patchRun($, { hasPerson: true })
     return next(e)
   }).catch(($, e, next) => next(e))
 

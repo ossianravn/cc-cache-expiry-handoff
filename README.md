@@ -96,7 +96,7 @@ flowchart TD
   H -.->|"if you chose to<br/>clear the session"| C["Runs /clear"]
 ```
 
-You set how many keep-warms the mod may send with **Repeat**, the second choice with **After that**, and whether to clear the session with **Afterwards** (see [Settings](#settings)). Notify and Hand off run once each time you step away. When you send a message, the count of keep-warms starts over.
+You set how many keep-warms the mod may send with **Repeat**, the second choice with **After that**, and whether to clear the session with **Afterwards** (see [Settings](#settings)). Notify and Hand off run once each time you step away. When you send a message, the count of keep-warms starts over. When a subagent, a background task or another session reports while you're away, the cache's timer restarts and the count stays the same.
 
 **An example.** With a 1-hour cache, **When: 2 min before** and **Repeat: Once**:
 
