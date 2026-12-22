@@ -826,6 +826,8 @@ export const register: Register = on => {
           : 'Warm'
     const tone = !hasData ? 'subtle' : isLive ? 'success' : left <= 0 ? 'error' : left <= lead ? 'warning' : 'success'
     const warmLabel = run.isActing ? 'Working…' : 'Warm now'
+    // As wide as the longest time shown, so `7h 28m ago` stays on one line.
+    const agoWidth = Math.max(9, ...logs.slice(0, 3).map(l => fmtAgo(now - l.at).length))
 
     return (
       <Box flexDirection="column" gap={isTerminal ? 1 : 2} width={width}>
@@ -857,7 +859,7 @@ export const register: Register = on => {
             <Box flexDirection="column">
               {logs.slice(0, 3).map((l: CacheLogEntry, i: number) => (
                 <Box flexDirection="row" gap={2}>
-                  <Box width={9} flexShrink={0}>
+                  <Box width={agoWidth} flexShrink={0}>
                     <Text dimColor tabular size="footnote">
                       {fmtAgo(now - l.at)}
                     </Text>
